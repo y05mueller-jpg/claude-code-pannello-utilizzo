@@ -54,7 +54,7 @@ function casellaDelPannello(Client: any, Text: any, Box: any) {
   return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
     azioniPulsanti.set(q.id, q.onPress)
     const col = q.spuntato ? (q.coloreOn ?? '#3b82f6') : '#a1a1aa'
-    const quad = q.spuntato ? '■' : '□'
+    const quad = q.spuntato ? '☑' : '☐'
     return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 0, flexShrink: 0, children: [
       Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: quad, colore: col } })
              : Text({ color: col, children: [quad] }),
@@ -967,8 +967,8 @@ export const register: Register = on => {
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
                     <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
                     {Input ? (
-                      <Box key="tetto-giribox" width={Math.max(3, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 2)} flexShrink={0}>
-                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} autoFocus
+                      <Box key="tetto-giribox" minWidth={5} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} flexShrink={0}>
+                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} autoFocus
                           onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
                           onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
                       </Box>
@@ -1258,8 +1258,8 @@ export const register: Register = on => {
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
         <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Box key={`${pref}-numbox`} width={Math.max(3, String(gAttivi).length + 2)} flexShrink={0}>
-            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)}
+          <Box key={`${pref}-numbox`} minWidth={5} width={Math.max(5, String(gAttivi).length + 3)} flexShrink={0}>
+            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} width={Math.max(5, String(gAttivi).length + 3)}
               onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
           </Box>
         ) : (
