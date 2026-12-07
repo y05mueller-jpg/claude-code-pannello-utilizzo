@@ -47,18 +47,20 @@ function pulsanteDelPannello(Client: any, BottoneApp: any, Box: any) {
       children: [Client({ key: `p-${id}`, module: './pulsante.tsx', props: { id, testo: String(p.label ?? ''), spento: !!p.dimColor } })] })
   }
 }
-// 0.9.32: una spunta (checkbox) senza box: solo un quadratino cliccabile che diventa blu quando è spuntato, con accanto
-// la scritta normale (non un pulsante con lo sfondo). Il quadratino usa lo stesso modulo dei pulsanti disegnati (pulsante.tsx),
-// che è solo testo cliccabile; l'azione del clic si registra in azioniPulsanti come fanno i pulsanti del pannello.
+// 0.9.34: un interruttore a levetta come quelli delle impostazioni di Claude Code: una pillola arrotondata grigia (spento)
+// o blu (acceso) con dentro un pallino bianco che sta a sinistra o a destra. Il pallino usa pulsante.tsx (testo cliccabile),
+// e l'azione del clic si registra in azioniPulsanti come fanno i pulsanti del pannello. Accanto, la scritta normale.
 function casellaDelPannello(Client: any, Text: any, Box: any) {
   return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
     azioniPulsanti.set(q.id, q.onPress)
-    const col = q.spuntato ? (q.coloreOn ?? '#3b82f6') : '#a1a1aa'
-    const quad = q.spuntato ? '☑' : '☐'
-    return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 0, flexShrink: 0, children: [
-      Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: quad, colore: col } })
-             : Text({ color: col, children: [quad] }),
-      Text({ children: [' ' + q.etichetta] }),
+    const on = q.spuntato
+    const traccia = on ? (q.coloreOn ?? '#2563eb') : '#52525b'
+    return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0, children: [
+      Box({ key: `tr-${q.id}`, flexDirection: 'row', width: 4, justifyContent: on ? 'flex-end' : 'flex-start', backgroundColor: traccia, borderStyle: 'round', borderColor: traccia, children: [
+        Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: '●', colore: '#ffffff' } })
+               : Text({ color: '#ffffff', children: ['●'] }),
+      ] }),
+      Text({ children: [q.etichetta] }),
     ] })
   }
 }
@@ -967,8 +969,8 @@ export const register: Register = on => {
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
                     <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
                     {Input ? (
-                      <Box key="tetto-giribox" minWidth={5} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} flexShrink={0}>
-                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} autoFocus
+                      <Box key="tetto-giribox" minWidth={5} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
+                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} autoFocus
                           onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
                           onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
                       </Box>
@@ -1258,8 +1260,8 @@ export const register: Register = on => {
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
         <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Box key={`${pref}-numbox`} minWidth={5} width={Math.max(5, String(gAttivi).length + 3)} flexShrink={0}>
-            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} width={Math.max(5, String(gAttivi).length + 3)}
+          <Box key={`${pref}-numbox`} minWidth={5} width={Math.max(5, String(gAttivi).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
+            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} textAlign="center" width={Math.max(5, String(gAttivi).length + 3)}
               onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
           </Box>
         ) : (
