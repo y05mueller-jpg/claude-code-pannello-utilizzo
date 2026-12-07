@@ -115,6 +115,21 @@ const giriPerTetto = (usd: number) => {
   }
   return 20
 }
+const GIRI_MAX = 20
+// l'inverso della scala: dai giri scelti al tetto in $ corrispondente, così il budget resta coerente con giriPerTetto
+const tettoDaGiri = (g: number) => {
+  for (let i = 1; i < SCALA_TETTO.length; i++) {
+    const [x0, y0] = SCALA_TETTO[i - 1]!, [x1, y1] = SCALA_TETTO[i]!
+    if (g <= y1) return Math.round((x0 + ((x1 - x0) * (g - y0)) / (y1 - y0)) * 100) / 100
+  }
+  return TETTO_MAX
+}
+// valore digitato come numero di giri: «3», «3 giri»; null se non è un intero tra 1 e GIRI_MAX
+const leggiGiri = (t: string) => {
+  const m = /^\s*(\d+)\s*(?:giri|giro|rounds?)?\s*$/i.exec(t)
+  const v = m ? parseInt(m[1] ?? '', 10) : NaN
+  return v >= 1 && v <= GIRI_MAX ? v : null
+}
 const tettoLavoro = atom({ plugin: 'utilizzo', key: 'tettoLavoro' } as const, 0)
 const tettoAltro = atom({ plugin: 'utilizzo', key: 'tettoAltro' } as const, false)   // «Altro…»: sulla stessa riga il campo per scrivere il valore prende il posto dell'elenco
 const ALTRO = 'altro'
@@ -930,9 +945,17 @@ export const register: Register = on => {
               // pulsante del pannello al posto della tendina dell'app (testo centrato); le scelte si aprono sopra
               <Box key="tetto-scelta" flexDirection="column" gap={1} alignItems="flex-end">
                 {menuTetto ? (
-                  <Box key="tetto-scelte" flexDirection="row" flexWrap="wrap" gap={1} justifyContent="flex-end">
-                    {voci.map(v => <Button key={`tetto-op-${v.value}`} label={v.label} variant={v.value === String(attuale) ? 'primary' : undefined}
-                      onPress={() => { void update($, menu, () => ''); scegli(v.value) }} />)}
+                  // 0.9.29: il Tetto si apre con due caselle — a sinistra si scrive il numero di giri, a destra «giri» e «auto» per il valore automatico
+                  <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
+                    {Input ? (
+                      <Input key="tetto-giri" label="" placeholder={W.digitaGiri} submitLabel="↵" autoFocus
+                        onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
+                        onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
+                    ) : null}
+                    <Text dimColor>{W.unitGiri}</Text>
+                    <Button key="tetto-auto" label={W.auto} variant={attuale === 0 ? 'primary' : undefined}
+                      onPress={() => { imposta(0); void update($, menu, () => '') }} />
+                    {errore ? <Text key="tetto-giri-err" color="#ef4444" wrap="truncate-end">{errore}</Text> : null}
                   </Box>
                 ) : null}
                 <Box flexDirection="row" gap={1} alignItems="center">
@@ -1207,30 +1230,37 @@ export const register: Register = on => {
         <Box flexGrow={1} flexShrink={0} flexDirection="row" justifyContent="flex-end"><Text bold color="#ffffff">{cifra.split(' ').join(NBSP)}</Text></Box>
       </Box>
     )
+    // 0.9.27: due caselle separate, il nome del livello («Normale») e il costo stimato («≈ 1,00 $»): premendo una delle due
+    // si apre sotto la stessa finestra con i livelli di loop. 0.9.29: estratto in una funzione così lo stesso selettore compare
+    // anche nel box «Cosa contiene la chat» (serve anche quando si lavora sul piano, non solo sui crediti API); «tok» è la voce
+    // del menu aperto (diversa per le due copie, così non si aprono insieme) e «pref» il prefisso delle chiavi.
+    const faiGiri = (pref: string, tok: string) => (
+      <Box flexDirection="column">
+        <Box flexDirection="row" alignItems="center" gap={1}>
+          <Button key={`${pref}-nome`} nome={`${pref}-nome`} label={T_GIRI.nome(gAttivi).split(' · ')[0]} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
+          <Button key={`${pref}-numero`} nome={`${pref}-numero`} label={String(gAttivi)} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
+          <Button key={`${pref}-costo`} nome={`${pref}-costo`} label={`≈ ${soldiUniti(tetto(gAttivi, livNow))}`} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
+        </Box>
+        {menuAperto === tok ? (
+          <Box position="relative" height={0}>
+            {/* senza «right»: la finestra è larga quanto la voce più lunga, non quanto il pannello */}
+            <Box position="absolute" top={0} left={0} width={largFinestra(Math.max(...opzGiri.map(o => o.label.length)) + 9)} flexDirection="column" alignItems="stretch" gap={0.4} borderStyle="round" borderColor={BLU} backgroundColor="#1c1c1c" paddingX={1} paddingY={0.4}>
+              {opzGiri.map(o => (
+                <Box key={`${pref}-voce-${o.value}`} flexDirection="column" alignItems="stretch" paddingTop={0.25} paddingBottom={0.25}><Button key={`${pref}-op-${o.value}`} stretto label={o.label.split(' ').join(NBSP)} variant={o.value === String(gScelta) ? 'primary' : undefined} onPress={() => { scegli(Number(o.value)); void update($, menu, () => '') }} /></Box>
+              ))}
+            </Box>
+          </Box>
+        ) : null}
+      </Box>
+    )
+    // 0.9.29: la stessa sezione «loop per richiesta», da mostrare anche dentro il box «Cosa contiene la chat»
+    const sezioneGiriChat = sezione(T_GIRI.titolo, <Box key="giri2-riquadro" flexDirection="column" borderStyle="bold" paddingX={1}>{faiGiri('giri2', 'giri2')}</Box>)
     const sezioneGiri = sezione(T_GIRI.titolo,
-      // 0.9.27: due caselle separate, il nome del livello («Normale») e il costo stimato («≈ 1,00 $»): premendo una delle due
-      // si apre sotto la stessa finestra con i livelli di loop. Il riquadro è scritto al contrario (column-reverse) perché
-      // la finestra sia disegnata per ultima e copra quello che c'è sotto; mentre è aperta, il menu dei costi sotto diventa
-      // testo semplice (i menu dell'app sono disegnati sempre sopra a tutto e si vedrebbero attraverso la finestra).
+      // il riquadro è scritto al contrario (column-reverse) perché la finestra sia disegnata per ultima e copra quello che c'è
+      // sotto; mentre è aperta, il menu dei costi sotto diventa testo semplice (i menu dell'app sono disegnati sempre sopra a tutto).
       <Box key="giri-riquadro" flexDirection="column-reverse" borderStyle="bold" paddingX={1} gap={0}>
         {[
-        <Box flexDirection="column">
-          <Box flexDirection="row" alignItems="center" gap={1}>
-            <Button key="giri-nome" nome="giri-nome" label={T_GIRI.nome(gAttivi).split(' · ')[0]} onPress={() => { void update($, menu, (x: string) => (x === 'giri' ? '' : 'giri')) }} />
-            <Button key="giri-numero" nome="giri-numero" label={String(gAttivi)} onPress={() => { void update($, menu, (x: string) => (x === 'giri' ? '' : 'giri')) }} />
-            <Button key="giri-costo" nome="giri-costo" label={`≈ ${soldiUniti(tetto(gAttivi, livNow))}`} onPress={() => { void update($, menu, (x: string) => (x === 'giri' ? '' : 'giri')) }} />
-          </Box>
-          {menuAperto === 'giri' ? (
-            <Box position="relative" height={0}>
-              {/* senza «right»: la finestra è larga quanto la voce più lunga, non quanto il pannello */}
-              <Box position="absolute" top={0} left={0} width={largFinestra(Math.max(...opzGiri.map(o => o.label.length)) + 9)} flexDirection="column" alignItems="stretch" gap={0.4} borderStyle="round" borderColor={BLU} backgroundColor="#1c1c1c" paddingX={1} paddingY={0.4}>
-                {opzGiri.map(o => (
-                  <Box key={`giri-voce-${o.value}`} flexDirection="column" alignItems="stretch" paddingTop={0.25} paddingBottom={0.25}><Button key={`giri-op-${o.value}`} stretto label={o.label.split(' ').join(NBSP)} variant={o.value === String(gScelta) ? 'primary' : undefined} onPress={() => { scegli(Number(o.value)); void update($, menu, () => '') }} /></Box>
-                ))}
-              </Box>
-            </Box>
-          ) : null}
-        </Box>,
+        faiGiri('giri', 'giri'),
         <Box marginTop={1}><Text dimColor size="caption">{T_GIRI.costoEffettivo}</Text></Box>,
         // 0.9.27: menu dei costi disegnato dal pannello (quello dell'app accetta solo testo e si apre dove vuole lui):
         // si apre sempre verso il basso e ogni riga ha accanto il cerchio colorato del suo livello
@@ -1414,6 +1444,8 @@ export const register: Register = on => {
         <Box flexDirection="column" borderStyle="bold" paddingX={1} gap={0}>
 <Box flexDirection="row" alignItems="center"><Button key="contenuto" label={`${espanso ? '▾' : '▸'} ${T.cosaContiene}`} onPress={() => { void update($, aperto, (v: boolean) => !v) }} /></Box>
           {espanso ? [
+          // 0.9.29: la sezione «loop per richiesta» anche qui, così è a portata di mano anche lavorando sul piano
+          <Box key="giri-chat-wrap" marginBottom={1}>{sezioneGiriChat}</Box>,
           (() => {
             const d0 = d?.sessioni.find(x => x.id === mem.id)
             return [
