@@ -47,19 +47,17 @@ function pulsanteDelPannello(Client: any, BottoneApp: any, Box: any) {
       children: [Client({ key: `p-${id}`, module: './pulsante.tsx', props: { id, testo: String(p.label ?? ''), spento: !!p.dimColor } })] })
   }
 }
-// 0.9.34: un interruttore a levetta come quelli delle impostazioni di Claude Code: una pillola arrotondata grigia (spento)
-// o blu (acceso) con dentro un pallino bianco che sta a sinistra o a destra. Il pallino usa pulsante.tsx (testo cliccabile),
-// e l'azione del clic si registra in azioniPulsanti come fanno i pulsanti del pannello. Accanto, la scritta normale.
+// 0.9.36: un interruttore a levetta come quelli delle impostazioni di Claude Code, disegnato in SVG da levetta.tsx:
+// una pillola arrotondata grigia (spento) o colorata (acceso) con dentro un pallino bianco a sinistra o a destra.
+// Il clic si registra in azioniPulsanti come fanno i pulsanti del pannello. Accanto, la scritta normale.
 function casellaDelPannello(Client: any, Text: any, Box: any) {
   return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
     azioniPulsanti.set(q.id, q.onPress)
     const on = q.spuntato
     const traccia = on ? (q.coloreOn ?? '#2563eb') : '#52525b'
     return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0, children: [
-      Box({ key: `tr-${q.id}`, flexDirection: 'row', width: 4, justifyContent: on ? 'flex-end' : 'flex-start', backgroundColor: traccia, borderStyle: 'round', borderColor: traccia, children: [
-        Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: '●', colore: '#ffffff' } })
-               : Text({ color: '#ffffff', children: ['●'] }),
-      ] }),
+      Client ? Client({ key: `cq-${q.id}`, module: './levetta.tsx', props: { id: q.id, on, coloreOn: q.coloreOn } })
+             : Text({ color: traccia, children: [on ? '◉' : '◯'] }),
       Text({ children: [q.etichetta] }),
     ] })
   }
@@ -969,8 +967,8 @@ export const register: Register = on => {
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
                     <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
                     {Input ? (
-                      <Box key="tetto-giribox" minWidth={5} width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
-                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(5, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} autoFocus
+                      <Box key="tetto-giribox" borderStyle="round" borderColor="#52525b" paddingX={1} flexShrink={0} alignItems="center" justifyContent="center">
+                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(2, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length)} autoFocus
                           onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
                           onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
                       </Box>
@@ -1026,6 +1024,9 @@ export const register: Register = on => {
     const A = TESTI_API[(linguaDa || 'it') as Lingua] ?? TESTI_API.it
     const ap = await read($, api), apApert = await read($, apiAperto), apInfo = await read($, apiInfo), boxAperto = await read($, boxApi)
     const autoRip = await read($, ripiegoAuto), sogliaRip = await read($, ripiegoSoglia)
+    // 0.9.36: cliccare la levetta del ripiego (indicatore accanto alla cifra) la accende/spegne come il controllo nel box
+    const cambiaRipiego = async () => { const v = !autoRip; await update($, ripiegoAuto, () => v); try { await $.store.set('ripiegoAuto', v) } catch (x) { /* solo questa chat */ } }
+    azioniPulsanti.set('ripiego', cambiaRipiego)
     const X = TESTI_ALTRI[(linguaDa || 'it') as Lingua] ?? TESTI_ALTRI.en
     const alt = await read($, altri), str = await read($, strumento), przAperti = await read($, prezziAperti), forn = await read($, fornitore)
     const trovati = Object.keys(alt?.fonti ?? {})
@@ -1260,8 +1261,8 @@ export const register: Register = on => {
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
         <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Box key={`${pref}-numbox`} minWidth={5} width={Math.max(5, String(gAttivi).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
-            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} textAlign="center" width={Math.max(5, String(gAttivi).length + 3)}
+          <Box key={`${pref}-numbox`} borderStyle="round" borderColor="#52525b" paddingX={1} flexShrink={0} alignItems="center" justifyContent="center">
+            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} textAlign="center" width={Math.max(2, String(gAttivi).length)}
               onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
           </Box>
         ) : (
@@ -1351,7 +1352,7 @@ export const register: Register = on => {
         <Box flexDirection="column">
           {testo ? <Text size="caption" color={pa.attivo ? '#22c55e' : pa.manca && pa.manca !== 'spento' ? '#f59e0b' : undefined} dimColor={!pa.attivo && !pa.manca}>{testo}</Text> : null}
           <Box flexDirection="row" gap={1} flexWrap="wrap">
-            <Button key="ripiego-auto" label={`${autoRip ? '☑' : '☐'} ${RR.interruttore}`} onPress={async () => { const v = !autoRip; await update($, ripiegoAuto, () => v); try { await $.store.set('ripiegoAuto', v) } catch (x) { /* solo questa chat */ } }} />
+            <Casella id="ripiego-auto" etichetta={RR.interruttore} spuntato={autoRip} coloreOn="#22c55e" onPress={cambiaRipiego} />
             {Select ? <Select key="ripiego-soglia" label={RR.soglia} options={SOGLIE_RIPIEGO.map(s => ({ value: String(s), label: `${s}%` }))} value={String(sogliaRip)}
               onSelect={async (v: string) => { const n = Number(v); await update($, ripiegoSoglia, () => n); try { await $.store.set('ripiegoSoglia', n) } catch (x) { /* solo questa chat */ } }} /> : null}
           </Box>
@@ -1408,11 +1409,9 @@ export const register: Register = on => {
           <Box flexDirection="column">
             <Box flexDirection="row" alignItems="center" gap={1}>
               <Button key="box-api" label={titoloBox} onPress={() => { const v = !boxAperto; void update($, boxApi, () => v); try { void Promise.resolve($.store.set('boxApi', v)).catch(() => {}) } catch (x) { /* solo questa chat */ } }} />
-              {/* 0.9.35: interruttore a levetta del ripiego (come le impostazioni): verde acceso / grigio spento; passandoci sopra si apre la spiegazione */}
-              <Box key="tr-ripiego" flexDirection="row" width={4} flexShrink={0} justifyContent={autoRip ? 'flex-end' : 'flex-start'} backgroundColor={autoRip ? '#22c55e' : '#52525b'} borderStyle="round" borderColor={autoRip ? '#22c55e' : '#52525b'}>
-                {Client ? <Client key="zona-ripiego" module="./zona-info.tsx" props={{ id: 'ripiego', testo: '●', colore: '#ffffff' }} />
-                  : <Text color="#ffffff">●</Text>}
-              </Box>
+              {/* 0.9.36: interruttore a levetta del ripiego (Svg, come le impostazioni): verde acceso / grigio spento; cliccandolo si accende/spegne, passandoci sopra si apre la spiegazione */}
+              {Client ? <Client key="zona-ripiego" module="./levetta.tsx" props={{ id: 'ripiego', on: autoRip, coloreOn: '#22c55e', info: true }} />
+                : <Text color={autoRip ? '#22c55e' : '#52525b'}>{autoRip ? '◉' : '◯'}</Text>}
               {/* 0.9.31: pallino rosso dei crediti finiti, anch'esso con la sua spiegazione quando lo si preme */}
               {creditiFiniti && !boxAperto ? (Client ? <Client key="zona-finiti" module="./zona-info.tsx" props={{ id: 'finiti', testo: '●', colore: '#ef4444' }} />
                 : <Text color="#ef4444">●</Text>) : null}
