@@ -47,6 +47,21 @@ function pulsanteDelPannello(Client: any, BottoneApp: any, Box: any) {
       children: [Client({ key: `p-${id}`, module: './pulsante.tsx', props: { id, testo: String(p.label ?? ''), spento: !!p.dimColor } })] })
   }
 }
+// 0.9.32: una spunta (checkbox) senza box: solo un quadratino cliccabile che diventa blu quando è spuntato, con accanto
+// la scritta normale (non un pulsante con lo sfondo). Il quadratino usa lo stesso modulo dei pulsanti disegnati (pulsante.tsx),
+// che è solo testo cliccabile; l'azione del clic si registra in azioniPulsanti come fanno i pulsanti del pannello.
+function casellaDelPannello(Client: any, Text: any, Box: any) {
+  return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
+    azioniPulsanti.set(q.id, q.onPress)
+    const col = q.spuntato ? (q.coloreOn ?? '#3b82f6') : '#a1a1aa'
+    const quad = q.spuntato ? '■' : '□'
+    return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 0, flexShrink: 0, children: [
+      Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: quad, colore: col } })
+             : Text({ color: col, children: [quad] }),
+      Text({ children: [' ' + q.etichetta] }),
+    ] })
+  }
+}
 // compressione automatica: alla fine di una risposta, se la memoria della chat supera questa soglia
 const SOGLIA = 40
 let senzaClic = false
@@ -833,6 +848,7 @@ export const register: Register = on => {
     const attesa = await read($, spesaInAttesa)
     const { Box, Text, Button: BottoneApp, Input, Select, Client } = $.ui.resolve(e) as any
     const Button = pulsanteDelPannello(Client, BottoneApp, Box)
+    const Casella = casellaDelPannello(Client, Text, Box)
     const S = TESTI_SPESA[(linguaDa || 'it') as Lingua] ?? TESTI_SPESA.it
     const W = TESTI_TETTO[(linguaDa || 'it') as Lingua] ?? TESTI_TETTO.it
     const attuale = await read($, tettoLavoro)
@@ -949,12 +965,13 @@ export const register: Register = on => {
                   // 0.9.30: stesso aspetto della sezione «Loop per richiesta» — casella di selezione «auto» (■ quando attiva),
                   // campo per digitare il numero di giri, e la scritta «giri»
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
-                    <Button key="tetto-auto" label={`${attuale === 0 ? '■' : '□'} ${W.auto}`} variant={attuale === 0 ? 'primary' : undefined}
-                      onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
+                    <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
                     {Input ? (
-                      <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} submitLabel="↵" autoFocus
-                        onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
-                        onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
+                      <Box key="tetto-giribox" width={Math.max(3, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 2)} flexShrink={0}>
+                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} autoFocus
+                          onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
+                          onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
+                      </Box>
                     ) : null}
                     <Text dimColor>{W.unitGiri}</Text>
                     {errore ? <Text key="tetto-giri-err" color="#ef4444" wrap="truncate-end">{errore}</Text> : null}
@@ -1003,6 +1020,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANNELLO }, async ($, e) => {
     const { Box, Text, Button: BottoneApp, Input, Select, Svg, Client, Link } = $.ui.resolve(e) as any
     const Button = pulsanteDelPannello(Client, BottoneApp, Box)
+    const Casella = casellaDelPannello(Client, Text, Box)
     const A = TESTI_API[(linguaDa || 'it') as Lingua] ?? TESTI_API.it
     const ap = await read($, api), apApert = await read($, apiAperto), apInfo = await read($, apiInfo), boxAperto = await read($, boxApi)
     const autoRip = await read($, ripiegoAuto), sogliaRip = await read($, ripiegoSoglia)
@@ -1238,11 +1256,12 @@ export const register: Register = on => {
     // di giri, e il costo stimato. Digitare un numero spegne «auto»; premere «auto» torna al valore consigliato.
     const faiGiri = (pref: string) => (
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
-        <Button key={`${pref}-auto`} nome={`${pref}-auto`} label={`${gScelta === 0 ? '■' : '□'} ${T_GIRI.autoBreve}`} variant={gScelta === 0 ? 'primary' : undefined}
-          onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
+        <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} submitLabel="↵"
-            onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
+          <Box key={`${pref}-numbox`} width={Math.max(3, String(gAttivi).length + 2)} flexShrink={0}>
+            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)}
+              onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
+          </Box>
         ) : (
           <Button key={`${pref}-num-b`} label={String(gAttivi)} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         )}
