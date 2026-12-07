@@ -92,7 +92,7 @@ const it: Testi = {
   comprimo: 'Comprimo…', siComprimi: 'Sì, comprimi', annulla: 'Annulla', comprimiOra: 'Comprimi ora',
   spiegaComprimi: 'Claude riassume la chat per liberare memoria: i dettagli più vecchi diventano un riassunto.',
   diToken: (a, b) => `${a} di ${b} token (reali)`, composizione: 'Composizione della memoria', memoriaPct: n => `Memoria ${n}%`,
-  cosaContiene: 'Cosa contiene la chat', questaChat: 'Questa chat', iniziata: (q, t, m) => `iniziata ${q} · ${t} tuoi messaggi · modello ${m}`,
+  cosaContiene: 'Questa Chat', questaChat: 'Questa chat', iniziata: (q, t, m) => `iniziata ${q} · ${t} tuoi messaggi · modello ${m}`,
   dellaMemoria: n => `${n}% della memoria`, composizioneArriva: 'La composizione arriva al prossimo aggiornamento.',
   spazioLibero: n => `Spazio ancora libero: ${n} token. Al 97% Claude riassume da solo la chat per fare posto.`,
   erroreConteggio: e => `Errore nel conteggio: ${e}`,
@@ -144,7 +144,7 @@ const en: Testi = {
   comprimo: 'Compacting…', siComprimi: 'Yes, compact', annulla: 'Cancel', comprimiOra: 'Compact now',
   spiegaComprimi: 'Claude summarizes the chat to free memory: older details become a summary.',
   diToken: (a, b) => `${a} of ${b} tokens (real)`, composizione: 'Memory composition', memoriaPct: n => `Memory ${n}%`,
-  cosaContiene: 'What the chat contains', questaChat: 'This chat', iniziata: (q, t, m) => `started ${q} · ${t} of your messages · model ${m}`,
+  cosaContiene: 'This Chat', questaChat: 'This chat', iniziata: (q, t, m) => `started ${q} · ${t} of your messages · model ${m}`,
   dellaMemoria: n => `${n}% of memory`, composizioneArriva: 'The composition arrives with the next update.',
   spazioLibero: n => `Free space left: ${n} tokens. At 97% Claude summarizes the chat by itself to make room.`,
   erroreConteggio: e => `Counting error: ${e}`,
@@ -196,7 +196,7 @@ const de: Testi = {
   comprimo: 'Komprimiere…', siComprimi: 'Ja, komprimieren', annulla: 'Abbrechen', comprimiOra: 'Jetzt komprimieren',
   spiegaComprimi: 'Claude fasst den Chat zusammen, um Speicher freizugeben: ältere Details werden zu einer Zusammenfassung.',
   diToken: (a, b) => `${a} von ${b} Token (echte)`, composizione: 'Zusammensetzung des Speichers', memoriaPct: n => `Speicher ${n}%`,
-  cosaContiene: 'Was der Chat enthält', questaChat: 'Dieser Chat', iniziata: (q, t, m) => `begonnen ${q} · ${t} Nachrichten von dir · Modell ${m}`,
+  cosaContiene: 'Dieser Chat', questaChat: 'Dieser Chat', iniziata: (q, t, m) => `begonnen ${q} · ${t} Nachrichten von dir · Modell ${m}`,
   dellaMemoria: n => `${n}% des Speichers`, composizioneArriva: 'Die Zusammensetzung kommt mit der nächsten Aktualisierung.',
   spazioLibero: n => `Noch freier Platz: ${n} Token. Bei 97% fasst Claude den Chat selbst zusammen, um Platz zu schaffen.`,
   erroreConteggio: e => `Fehler beim Zählen: ${e}`,
@@ -248,7 +248,7 @@ const fr: Testi = {
   comprimo: 'Compression…', siComprimi: 'Oui, compresser', annulla: 'Annuler', comprimiOra: 'Compresser',
   spiegaComprimi: 'Claude résume le chat pour libérer de la mémoire : les détails plus anciens deviennent un résumé.',
   diToken: (a, b) => `${a} sur ${b} tokens (réels)`, composizione: 'Composition de la mémoire', memoriaPct: n => `Mémoire ${n} %`,
-  cosaContiene: 'Ce que contient le chat', questaChat: 'Ce chat', iniziata: (q, t, m) => `commencé ${q} · ${t} de tes messages · modèle ${m}`,
+  cosaContiene: 'Ce chat', questaChat: 'Ce chat', iniziata: (q, t, m) => `commencé ${q} · ${t} de tes messages · modèle ${m}`,
   dellaMemoria: n => `${n} % de la mémoire`, composizioneArriva: 'La composition arrive à la prochaine mise à jour.',
   spazioLibero: n => `Espace encore libre : ${n} tokens. À 97 %, Claude résume le chat tout seul pour faire de la place.`,
   erroreConteggio: e => `Erreur de comptage : ${e}`,
@@ -300,7 +300,7 @@ const es: Testi = {
   comprimo: 'Comprimiendo…', siComprimi: 'Sí, comprimir', annulla: 'Cancelar', comprimiOra: 'Comprimir ahora',
   spiegaComprimi: 'Claude resume el chat para liberar memoria: los detalles más antiguos se convierten en un resumen.',
   diToken: (a, b) => `${a} de ${b} tokens (reales)`, composizione: 'Composición de la memoria', memoriaPct: n => `Memoria ${n}%`,
-  cosaContiene: 'Qué contiene el chat', questaChat: 'Este chat', iniziata: (q, t, m) => `iniciado ${q} · ${t} mensajes tuyos · modelo ${m}`,
+  cosaContiene: 'Este Chat', questaChat: 'Este chat', iniziata: (q, t, m) => `iniciado ${q} · ${t} mensajes tuyos · modelo ${m}`,
   dellaMemoria: n => `${n}% de la memoria`, composizioneArriva: 'La composición llega con la próxima actualización.',
   spazioLibero: n => `Espacio aún libre: ${n} tokens. Al 97% Claude resume el chat por sí solo para hacer sitio.`,
   erroreConteggio: e => `Error en el recuento: ${e}`,
@@ -623,16 +623,19 @@ const ripiegoEn: TestiRipiego = {
 export const TESTI_RIPIEGO: Record<Lingua, TestiRipiego> = { it: ripiegoIt, en: ripiegoEn, de: ripiegoEn, fr: ripiegoEn, es: ripiegoEn }
 
 // ---- 0.9.5: un solo box «API» nella barra laterale, chiuso di default ----
-export type TestiBox = { titolo: string; rimasti: (s: string) => string; ripiegoDal: (n: number) => string; ripiegoSpento: string; avviso: string; ripiegoInfo: (acceso: boolean, n: number) => string }
+export type TestiBox = { titolo: string; rimasti: (s: string) => string; ripiegoDal: (n: number) => string; ripiegoSpento: string; avviso: string; ripiegoInfo: (acceso: boolean, n: number) => string; finitiInfo: string }
 const boxIt: TestiBox = {
   titolo: 'API', rimasti: s => `≈ ${s}`, ripiegoDal: n => `ripiego dal ${n}%`, ripiegoSpento: 'ripiego spento',
   avviso: 'Crediti API finiti o scaduti',
   // 0.9.27: spiegazione del cerchio accanto al box (verde = ripiego acceso, arancione = spento)
   ripiegoInfo: (acceso, n) => `Ripiego: quando il piano è quasi pieno, i lavori passano da soli ai crediti API. ${acceso ? `Ora è acceso, dal ${n}% del piano.` : 'Ora è spento.'}`,
+  // 0.9.31: spiegazione del pallino rosso (crediti API finiti)
+  finitiInfo: 'Crediti API finiti o scaduti: i lavori non possono passare ai crediti API, quindi si continua con il piano. Ricarica i crediti per usare di nuovo l’API.',
 }
 const boxEn: TestiBox = {
   titolo: 'API', rimasti: s => `≈ ${s}`, ripiegoDal: n => `fallback at ${n}%`, ripiegoSpento: 'fallback off',
   avviso: 'API credits used up or expired',
   ripiegoInfo: (acceso, n) => `Fallback: when the plan is almost full, jobs switch to API credits by themselves. ${acceso ? `It is on now, from ${n}% of the plan.` : 'It is off now.'}`,
+  finitiInfo: 'API credits used up or expired: jobs cannot switch to API credits, so the plan is used instead. Top up the credits to use the API again.',
 }
 export const TESTI_BOX: Record<Lingua, TestiBox> = { it: boxIt, en: boxEn, de: boxEn, fr: boxEn, es: boxEn }

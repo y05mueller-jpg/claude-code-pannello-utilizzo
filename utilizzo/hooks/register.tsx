@@ -268,6 +268,7 @@ const T_GIRI = {
   avvisoGiri: (l: string, m: string, g: number) => `Richiesta ${l} (${m}): ${g} ${g === 1 ? 'giro' : 'giri'}`,
   consigliato: 'consigliato',
   auto: 'Consigliato (automatico)',
+  autoBreve: 'auto',
   costoEffettivo: 'Costo effettivo',
   sessione: 'Prezzo API chat generale (teorico)',
   spesoVero: 'Spese effettive in crediti API',
@@ -667,7 +668,7 @@ export const register: Register = on => {
     // 0.9.4: messaggi rimasti in coda prima del riavvio: partono con il prossimo messaggio di Yannis (si unisce a loro)
     try { const n = dividiCoda(leggiCoda(await $.store.get(CODA)), await sessioneDi($)).miei.length; await update($, inCoda, () => n); if (n) $.ui.toast(testiRipiego().codaAvvio(n)) } catch (x) { /* nessuna */ }   // i limiti salvati prima del riavvio: pannello e ripiego li hanno subito
     try { cartellaSessione = String((e as any).cwd ?? '') || (await $.process.run(['node', '-e', 'process.stdout.write(process.cwd())'], { timeoutMs: 10000 })).stdout.trim() } catch (x) { cartellaSessione = '' }
-    try { const v = Number(await $.store.get('giri')); if (v === 0 || OPZIONI_GIRI.includes(v)) await update($, giri, () => v) } catch (x) { /* resta consigliato */ }
+    try { const v = Number(await $.store.get('giri')); if (v === 0 || (Number.isInteger(v) && v >= 1 && v <= GIRI_MAX)) await update($, giri, () => v) } catch (x) { /* resta consigliato */ }
     // la lingua prima di aprire il pannello, così anche il titolo è nella lingua giusta
     try { linguaDa = await rilevaLingua($); T = TESTI[linguaDa] } catch (x) { linguaDa = '' }
     await update($, comprimi, () => '')   // via le scritte rimaste dalle volte prima
@@ -945,16 +946,17 @@ export const register: Register = on => {
               // pulsante del pannello al posto della tendina dell'app (testo centrato); le scelte si aprono sopra
               <Box key="tetto-scelta" flexDirection="column" gap={1} alignItems="flex-end">
                 {menuTetto ? (
-                  // 0.9.29: il Tetto si apre con due caselle — a sinistra si scrive il numero di giri, a destra «giri» e «auto» per il valore automatico
-                  <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end">
+                  // 0.9.30: stesso aspetto della sezione «Loop per richiesta» — casella di selezione «auto» (■ quando attiva),
+                  // campo per digitare il numero di giri, e la scritta «giri»
+                  <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
+                    <Button key="tetto-auto" label={`${attuale === 0 ? '■' : '□'} ${W.auto}`} variant={attuale === 0 ? 'primary' : undefined}
+                      onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
                     {Input ? (
-                      <Input key="tetto-giri" label="" placeholder={W.digitaGiri} submitLabel="↵" autoFocus
+                      <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} submitLabel="↵" autoFocus
                         onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
                         onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
                     ) : null}
                     <Text dimColor>{W.unitGiri}</Text>
-                    <Button key="tetto-auto" label={W.auto} variant={attuale === 0 ? 'primary' : undefined}
-                      onPress={() => { imposta(0); void update($, menu, () => '') }} />
                     {errore ? <Text key="tetto-giri-err" color="#ef4444" wrap="truncate-end">{errore}</Text> : null}
                   </Box>
                 ) : null}
@@ -999,7 +1001,7 @@ export const register: Register = on => {
   on('ui.scroll', { component: 'Pane', requestId: PANNELLO }, async ($, e, next) => { ultimoScorrimento = Date.now(); return next(e) })
 
   on('ui.render', { component: 'Pane', requestId: PANNELLO }, async ($, e) => {
-    const { Box, Text, Button: BottoneApp, Select, Svg, Client, Link } = $.ui.resolve(e) as any
+    const { Box, Text, Button: BottoneApp, Input, Select, Svg, Client, Link } = $.ui.resolve(e) as any
     const Button = pulsanteDelPannello(Client, BottoneApp, Box)
     const A = TESTI_API[(linguaDa || 'it') as Lingua] ?? TESTI_API.it
     const ap = await read($, api), apApert = await read($, apiAperto), apInfo = await read($, apiInfo), boxAperto = await read($, boxApi)
@@ -1230,37 +1232,31 @@ export const register: Register = on => {
         <Box flexGrow={1} flexShrink={0} flexDirection="row" justifyContent="flex-end"><Text bold color="#ffffff">{cifra.split(' ').join(NBSP)}</Text></Box>
       </Box>
     )
-    // 0.9.27: due caselle separate, il nome del livello («Normale») e il costo stimato («≈ 1,00 $»): premendo una delle due
-    // si apre sotto la stessa finestra con i livelli di loop. 0.9.29: estratto in una funzione così lo stesso selettore compare
-    // anche nel box «Cosa contiene la chat» (serve anche quando si lavora sul piano, non solo sui crediti API); «tok» è la voce
-    // del menu aperto (diversa per le due copie, così non si aprono insieme) e «pref» il prefisso delle chiavi.
-    const faiGiri = (pref: string, tok: string) => (
-      <Box flexDirection="column">
-        <Box flexDirection="row" alignItems="center" gap={1}>
-          <Button key={`${pref}-nome`} nome={`${pref}-nome`} label={T_GIRI.nome(gAttivi).split(' · ')[0]} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
-          <Button key={`${pref}-numero`} nome={`${pref}-numero`} label={String(gAttivi)} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
-          <Button key={`${pref}-costo`} nome={`${pref}-costo`} label={`≈ ${soldiUniti(tetto(gAttivi, livNow))}`} onPress={() => { void update($, menu, (x: string) => (x === tok ? '' : tok)) }} />
-        </Box>
-        {menuAperto === tok ? (
-          <Box position="relative" height={0}>
-            {/* senza «right»: la finestra è larga quanto la voce più lunga, non quanto il pannello */}
-            <Box position="absolute" top={0} left={0} width={largFinestra(Math.max(...opzGiri.map(o => o.label.length)) + 9)} flexDirection="column" alignItems="stretch" gap={0.4} borderStyle="round" borderColor={BLU} backgroundColor="#1c1c1c" paddingX={1} paddingY={0.4}>
-              {opzGiri.map(o => (
-                <Box key={`${pref}-voce-${o.value}`} flexDirection="column" alignItems="stretch" paddingTop={0.25} paddingBottom={0.25}><Button key={`${pref}-op-${o.value}`} stretto label={o.label.split(' ').join(NBSP)} variant={o.value === String(gScelta) ? 'primary' : undefined} onPress={() => { scegli(Number(o.value)); void update($, menu, () => '') }} /></Box>
-              ))}
-            </Box>
-          </Box>
-        ) : null}
+    // 0.9.30: il selettore «Loop per richiesta», estratto in una funzione così compare sia nel box API sia nel box «Cosa contiene
+    // la chat» (serve anche quando si lavora sul piano, non solo sui crediti API; «pref» dà chiavi diverse alle due copie).
+    // Niente più tendina: una casella di selezione «auto» (quadrato pieno ■ quando è attiva), un campo in cui si digita il numero
+    // di giri, e il costo stimato. Digitare un numero spegne «auto»; premere «auto» torna al valore consigliato.
+    const faiGiri = (pref: string) => (
+      <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
+        <Button key={`${pref}-auto`} nome={`${pref}-auto`} label={`${gScelta === 0 ? '■' : '□'} ${T_GIRI.autoBreve}`} variant={gScelta === 0 ? 'primary' : undefined}
+          onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
+        {Input ? (
+          <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} submitLabel="↵"
+            onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
+        ) : (
+          <Button key={`${pref}-num-b`} label={String(gAttivi)} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
+        )}
+        <Text dimColor>{`≈ ${soldiUniti(tetto(gAttivi, livNow))}`}</Text>
       </Box>
     )
     // 0.9.29: la stessa sezione «loop per richiesta», da mostrare anche dentro il box «Cosa contiene la chat»
-    const sezioneGiriChat = sezione(T_GIRI.titolo, <Box key="giri2-riquadro" flexDirection="column" borderStyle="bold" paddingX={1}>{faiGiri('giri2', 'giri2')}</Box>)
+    const sezioneGiriChat = sezione(T_GIRI.titolo, <Box key="giri2-riquadro" flexDirection="column" borderStyle="bold" paddingX={1}>{faiGiri('giri2')}</Box>)
     const sezioneGiri = sezione(T_GIRI.titolo,
       // il riquadro è scritto al contrario (column-reverse) perché la finestra sia disegnata per ultima e copra quello che c'è
       // sotto; mentre è aperta, il menu dei costi sotto diventa testo semplice (i menu dell'app sono disegnati sempre sopra a tutto).
       <Box key="giri-riquadro" flexDirection="column-reverse" borderStyle="bold" paddingX={1} gap={0}>
         {[
-        faiGiri('giri', 'giri'),
+        faiGiri('giri'),
         <Box marginTop={1}><Text dimColor size="caption">{T_GIRI.costoEffettivo}</Text></Box>,
         // 0.9.27: menu dei costi disegnato dal pannello (quello dell'app accetta solo testo e si apre dove vuole lui):
         // si apre sempre verso il basso e ogni riga ha accanto il cerchio colorato del suo livello
@@ -1391,13 +1387,16 @@ export const register: Register = on => {
           <Box flexDirection="column">
             <Box flexDirection="row" alignItems="center" gap={1}>
               <Button key="box-api" label={titoloBox} onPress={() => { const v = !boxAperto; void update($, boxApi, () => v); try { void Promise.resolve($.store.set('boxApi', v)).catch(() => {}) } catch (x) { /* solo questa chat */ } }} />
-              {/* cerchio del ripiego: passandoci sopra si apre la spiegazione (stesso gruppo «scope» della finestra sotto) */}
+              {/* cerchio del ripiego: passandoci sopra (o cliccando) si apre la spiegazione (stesso gruppo «scope» della finestra sotto) */}
               {Client ? <Client key="zona-ripiego" module="./zona-info.tsx" props={{ id: 'ripiego', testo: '●', colore: autoRip ? '#22c55e' : '#f59e0b' }} />
                 : <Text color={autoRip ? '#22c55e' : '#f59e0b'}>●</Text>}
-              {creditiFiniti && !boxAperto ? <Text color="#ef4444">●</Text> : null}
+              {/* 0.9.31: pallino rosso dei crediti finiti, anch'esso con la sua spiegazione quando lo si preme */}
+              {creditiFiniti && !boxAperto ? (Client ? <Client key="zona-finiti" module="./zona-info.tsx" props={{ id: 'finiti', testo: '●', colore: '#ef4444' }} />
+                : <Text color="#ef4444">●</Text>) : null}
             </Box>
             <Box position="relative" height={0}>
               <Box position="absolute" top={0} left={0} right={0} display={infoAperta === 'ripiego' ? 'flex' : 'none'} borderStyle="round" borderColor={BLU} backgroundColor="#1c1c1c" paddingX={1}><Text wrap="wrap">{BX.ripiegoInfo(autoRip, sogliaRip)}</Text></Box>
+              <Box position="absolute" top={0} left={0} right={0} display={infoAperta === 'finiti' ? 'flex' : 'none'} borderStyle="round" borderColor="#ef4444" backgroundColor="#1c1c1c" paddingX={1}><Text wrap="wrap">{BX.finitiInfo}</Text></Box>
             </Box>
           </Box>,
           boxAperto ? <Box flexDirection="column-reverse" gap={1}>{[...interni].reverse()}</Box> : null,
