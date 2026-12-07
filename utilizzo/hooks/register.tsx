@@ -1408,9 +1408,11 @@ export const register: Register = on => {
           <Box flexDirection="column">
             <Box flexDirection="row" alignItems="center" gap={1}>
               <Button key="box-api" label={titoloBox} onPress={() => { const v = !boxAperto; void update($, boxApi, () => v); try { void Promise.resolve($.store.set('boxApi', v)).catch(() => {}) } catch (x) { /* solo questa chat */ } }} />
-              {/* cerchio del ripiego: passandoci sopra (o cliccando) si apre la spiegazione (stesso gruppo «scope» della finestra sotto) */}
-              {Client ? <Client key="zona-ripiego" module="./zona-info.tsx" props={{ id: 'ripiego', testo: '●', colore: autoRip ? '#22c55e' : '#f59e0b' }} />
-                : <Text color={autoRip ? '#22c55e' : '#f59e0b'}>●</Text>}
+              {/* 0.9.35: interruttore a levetta del ripiego (come le impostazioni): verde acceso / grigio spento; passandoci sopra si apre la spiegazione */}
+              <Box key="tr-ripiego" flexDirection="row" width={4} flexShrink={0} justifyContent={autoRip ? 'flex-end' : 'flex-start'} backgroundColor={autoRip ? '#22c55e' : '#52525b'} borderStyle="round" borderColor={autoRip ? '#22c55e' : '#52525b'}>
+                {Client ? <Client key="zona-ripiego" module="./zona-info.tsx" props={{ id: 'ripiego', testo: '●', colore: '#ffffff' }} />
+                  : <Text color="#ffffff">●</Text>}
+              </Box>
               {/* 0.9.31: pallino rosso dei crediti finiti, anch'esso con la sua spiegazione quando lo si preme */}
               {creditiFiniti && !boxAperto ? (Client ? <Client key="zona-finiti" module="./zona-info.tsx" props={{ id: 'finiti', testo: '●', colore: '#ef4444' }} />
                 : <Text color="#ef4444">●</Text>) : null}
