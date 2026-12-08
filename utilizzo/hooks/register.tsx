@@ -47,17 +47,30 @@ function pulsanteDelPannello(Client: any, BottoneApp: any, Box: any) {
       children: [Client({ key: `p-${id}`, module: './pulsante.tsx', props: { id, testo: String(p.label ?? ''), spento: !!p.dimColor } })] })
   }
 }
-// 0.9.36: un interruttore a levetta come quelli delle impostazioni di Claude Code, disegnato in SVG da levetta.tsx:
-// una pillola arrotondata grigia (spento) o colorata (acceso) con dentro un pallino bianco a sinistra o a destra.
-// Il clic si registra in azioniPulsanti come fanno i pulsanti del pannello. Accanto, la scritta normale.
-function casellaDelPannello(Client: any, Text: any, Box: any) {
+// 0.9.37: interruttore a levetta come quelli delle impostazioni di Claude Code: una pillola arrotondata grigia (spento)
+// o colorata (acceso) con dentro un pallino bianco a sinistra o a destra. Disegnato in SVG (l'SVG funziona qui in register,
+// non dentro i moduli client), con sopra uno strato Box invisibile e cliccabile (clic.tsx) come fa la griglia del menu.
+function levettaSvg(on: boolean, coloreOn?: string): string {
+  const traccia = on ? (coloreOn ?? '#2563eb') : '#52525b'
+  const cx = on ? 21 : 7
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 16" width="28" height="16"><rect x="0" y="0" width="28" height="16" rx="8" fill="${traccia}"/><circle cx="${cx}" cy="8" r="6" fill="#ffffff"/></svg>`
+}
+function casellaDelPannello(Client: any, Text: any, Box: any, Svg?: any) {
   return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
     azioniPulsanti.set(q.id, q.onPress)
     const on = q.spuntato
     const traccia = on ? (q.coloreOn ?? '#2563eb') : '#52525b'
+    const lev = (Svg && Client && !senzaClic)
+      ? Box({ key: `lev-${q.id}`, position: 'relative', flexShrink: 0, children: [
+          Svg({ source: levettaSvg(on, q.coloreOn), alt: on ? 'acceso' : 'spento', width: 28, height: 16 }),
+          Box({ key: `lo-${q.id}`, position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, children: [
+            Client({ key: `lc-${q.id}`, module: './clic.tsx', width: '100%', height: '100%', props: { id: q.id } }),
+          ] }),
+        ] })
+      : (Client ? Client({ key: `cq-${q.id}`, module: './pulsante.tsx', props: { id: q.id, testo: on ? '◉' : '◯', colore: traccia } })
+               : Text({ color: traccia, children: [on ? '◉' : '◯'] }))
     return Box({ key: `cas-${q.id}`, flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0, children: [
-      Client ? Client({ key: `cq-${q.id}`, module: './levetta.tsx', props: { id: q.id, on, coloreOn: q.coloreOn } })
-             : Text({ color: traccia, children: [on ? '◉' : '◯'] }),
+      lev,
       Text({ children: [q.etichetta] }),
     ] })
   }
@@ -846,9 +859,9 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if ((e.props as any)?.hasSurvey) return next(e)
     const attesa = await read($, spesaInAttesa)
-    const { Box, Text, Button: BottoneApp, Input, Select, Client } = $.ui.resolve(e) as any
+    const { Box, Text, Button: BottoneApp, Input, Select, Svg, Client } = $.ui.resolve(e) as any
     const Button = pulsanteDelPannello(Client, BottoneApp, Box)
-    const Casella = casellaDelPannello(Client, Text, Box)
+    const Casella = casellaDelPannello(Client, Text, Box, Svg)
     const S = TESTI_SPESA[(linguaDa || 'it') as Lingua] ?? TESTI_SPESA.it
     const W = TESTI_TETTO[(linguaDa || 'it') as Lingua] ?? TESTI_TETTO.it
     const attuale = await read($, tettoLavoro)
@@ -1020,7 +1033,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANNELLO }, async ($, e) => {
     const { Box, Text, Button: BottoneApp, Input, Select, Svg, Client, Link } = $.ui.resolve(e) as any
     const Button = pulsanteDelPannello(Client, BottoneApp, Box)
-    const Casella = casellaDelPannello(Client, Text, Box)
+    const Casella = casellaDelPannello(Client, Text, Box, Svg)
     const A = TESTI_API[(linguaDa || 'it') as Lingua] ?? TESTI_API.it
     const ap = await read($, api), apApert = await read($, apiAperto), apInfo = await read($, apiInfo), boxAperto = await read($, boxApi)
     const autoRip = await read($, ripiegoAuto), sogliaRip = await read($, ripiegoSoglia)
@@ -1409,8 +1422,14 @@ export const register: Register = on => {
           <Box flexDirection="column">
             <Box flexDirection="row" alignItems="center" gap={1}>
               <Button key="box-api" label={titoloBox} onPress={() => { const v = !boxAperto; void update($, boxApi, () => v); try { void Promise.resolve($.store.set('boxApi', v)).catch(() => {}) } catch (x) { /* solo questa chat */ } }} />
-              {/* 0.9.36: interruttore a levetta del ripiego (Svg, come le impostazioni): verde acceso / grigio spento; cliccandolo si accende/spegne, passandoci sopra si apre la spiegazione */}
-              {Client ? <Client key="zona-ripiego" module="./levetta.tsx" props={{ id: 'ripiego', on: autoRip, coloreOn: '#22c55e', info: true }} />
+              {/* 0.9.37: interruttore a levetta del ripiego (Svg + strato cliccabile): verde acceso / grigio spento; cliccandolo si accende/spegne, passandoci sopra si apre la spiegazione */}
+              {Svg && Client && !senzaClic
+                ? <Box key="lev-ripiego" position="relative" flexShrink={0}>
+                    <Svg source={levettaSvg(autoRip, '#22c55e')} alt={autoRip ? 'acceso' : 'spento'} width={28} height={16} />
+                    <Box position="absolute" top={0} left={0} right={0} bottom={0}>
+                      <Client key="zona-ripiego" module="./clic.tsx" width="100%" height="100%" props={{ id: 'ripiego', info: true }} />
+                    </Box>
+                  </Box>
                 : <Text color={autoRip ? '#22c55e' : '#52525b'}>{autoRip ? '◉' : '◯'}</Text>}
               {/* 0.9.31: pallino rosso dei crediti finiti, anch'esso con la sua spiegazione quando lo si preme */}
               {creditiFiniti && !boxAperto ? (Client ? <Client key="zona-finiti" module="./zona-info.tsx" props={{ id: 'finiti', testo: '●', colore: '#ef4444' }} />
