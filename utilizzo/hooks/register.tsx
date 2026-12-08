@@ -51,7 +51,7 @@ function pulsanteDelPannello(Client: any, BottoneApp: any, Box: any) {
 // o colorata (acceso) con dentro un pallino bianco a sinistra o a destra. Disegnato in SVG (l'SVG funziona qui in register,
 // non dentro i moduli client), con sopra uno strato Box invisibile e cliccabile (clic.tsx) come fa la griglia del menu.
 function levettaSvg(on: boolean, coloreOn?: string): string {
-  const traccia = on ? (coloreOn ?? '#2563eb') : '#52525b'
+  const traccia = on ? (coloreOn ?? '#3b82f6') : '#52525b'
   const cx = on ? 21 : 7
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 16" width="28" height="16"><rect x="0" y="0" width="28" height="16" rx="8" fill="${traccia}"/><circle cx="${cx}" cy="8" r="6" fill="#ffffff"/></svg>`
 }
@@ -59,7 +59,7 @@ function casellaDelPannello(Client: any, Text: any, Box: any, Svg?: any) {
   return (q: { id: string; etichetta: string; spuntato: boolean; onPress: () => void; coloreOn?: string }) => {
     azioniPulsanti.set(q.id, q.onPress)
     const on = q.spuntato
-    const traccia = on ? (q.coloreOn ?? '#2563eb') : '#52525b'
+    const traccia = on ? (q.coloreOn ?? '#3b82f6') : '#52525b'
     const lev = (Svg && Client && !senzaClic)
       ? Box({ key: `lev-${q.id}`, position: 'relative', flexShrink: 0, children: [
           Svg({ source: levettaSvg(on, q.coloreOn), alt: on ? 'acceso' : 'spento', width: 28, height: 16 }),
@@ -978,12 +978,12 @@ export const register: Register = on => {
                   // 0.9.30: stesso aspetto della sezione «Loop per richiesta» — casella di selezione «auto» (■ quando attiva),
                   // campo per digitare il numero di giri, e la scritta «giri»
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
-                    <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0); void update($, menu, () => '') }} />
+                    <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0) }} />
                     {Input ? (
-                      <Box key="tetto-giribox" borderStyle="round" borderColor="#52525b" paddingX={1} flexShrink={0} alignItems="center" justifyContent="center">
+                      <Box key="tetto-giribox" width={Math.max(3, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 2)} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor="#2f2f33">
                         <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(2, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length)} autoFocus
                           onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
-                          onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)); void update($, menu, () => '') } }} />
+                          onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)) } }} />
                       </Box>
                     ) : null}
                     <Text dimColor>{W.unitGiri}</Text>
@@ -1274,7 +1274,7 @@ export const register: Register = on => {
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
         <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Box key={`${pref}-numbox`} borderStyle="round" borderColor="#52525b" paddingX={1} flexShrink={0} alignItems="center" justifyContent="center">
+          <Box key={`${pref}-numbox`} width={Math.max(3, String(gAttivi).length + 2)} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor="#2f2f33">
             <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} textAlign="center" width={Math.max(2, String(gAttivi).length)}
               onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
           </Box>
@@ -1365,7 +1365,7 @@ export const register: Register = on => {
         <Box flexDirection="column">
           {testo ? <Text size="caption" color={pa.attivo ? '#22c55e' : pa.manca && pa.manca !== 'spento' ? '#f59e0b' : undefined} dimColor={!pa.attivo && !pa.manca}>{testo}</Text> : null}
           <Box flexDirection="row" gap={1} flexWrap="wrap">
-            <Casella id="ripiego-auto" etichetta={RR.interruttore} spuntato={autoRip} coloreOn="#22c55e" onPress={cambiaRipiego} />
+            <Casella id="ripiego-auto" etichetta={RR.interruttore} spuntato={autoRip} onPress={cambiaRipiego} />
             {Select ? <Select key="ripiego-soglia" label={RR.soglia} options={SOGLIE_RIPIEGO.map(s => ({ value: String(s), label: `${s}%` }))} value={String(sogliaRip)}
               onSelect={async (v: string) => { const n = Number(v); await update($, ripiegoSoglia, () => n); try { await $.store.set('ripiegoSoglia', n) } catch (x) { /* solo questa chat */ } }} /> : null}
           </Box>
@@ -1425,12 +1425,12 @@ export const register: Register = on => {
               {/* 0.9.37: interruttore a levetta del ripiego (Svg + strato cliccabile): verde acceso / grigio spento; cliccandolo si accende/spegne, passandoci sopra si apre la spiegazione */}
               {Svg && Client && !senzaClic
                 ? <Box key="lev-ripiego" position="relative" flexShrink={0}>
-                    <Svg source={levettaSvg(autoRip, '#22c55e')} alt={autoRip ? 'acceso' : 'spento'} width={28} height={16} />
+                    <Svg source={levettaSvg(autoRip, '#3b82f6')} alt={autoRip ? 'acceso' : 'spento'} width={28} height={16} />
                     <Box position="absolute" top={0} left={0} right={0} bottom={0}>
                       <Client key="zona-ripiego" module="./clic.tsx" width="100%" height="100%" props={{ id: 'ripiego', info: true }} />
                     </Box>
                   </Box>
-                : <Text color={autoRip ? '#22c55e' : '#52525b'}>{autoRip ? '◉' : '◯'}</Text>}
+                : <Text color={autoRip ? '#3b82f6' : '#52525b'}>{autoRip ? '◉' : '◯'}</Text>}
               {/* 0.9.31: pallino rosso dei crediti finiti, anch'esso con la sua spiegazione quando lo si preme */}
               {creditiFiniti && !boxAperto ? (Client ? <Client key="zona-finiti" module="./zona-info.tsx" props={{ id: 'finiti', testo: '●', colore: '#ef4444' }} />
                 : <Text color="#ef4444">●</Text>) : null}
