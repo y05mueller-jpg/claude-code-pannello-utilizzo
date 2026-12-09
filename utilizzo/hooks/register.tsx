@@ -980,8 +980,8 @@ export const register: Register = on => {
                   <Box key="tetto-due" flexDirection="row" gap={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap">
                     <Casella id="tetto-auto" etichetta={W.auto} spuntato={attuale === 0} onPress={() => { imposta(attuale === 0 ? tettoDaGiri(gPred) : 0) }} />
                     {Input ? (
-                      <Box key="tetto-giribox" width={Math.max(3, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 2)} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor="#2f2f33">
-                        <Input key="tetto-giri" label="" placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(2, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length)} autoFocus
+                      <Box key="tetto-giribox" borderStyle="round" borderColor="#3f3f46" width={Math.max(4, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
+                        <Input key="tetto-giri" label="" defaultValue={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} placeholder={String(attuale > 0 ? giriPerTetto(attuale) : gPred)} textAlign="center" width={Math.max(2, String(attuale > 0 ? giriPerTetto(attuale) : gPred).length + 1)} autoFocus
                           onInput={(v: string) => { void update($, tettoDigitato, () => v); if (errore) void update($, tettoErrore, () => '') }}
                           onSubmit={(v: string) => { const g = leggiGiri(v); if (g === null) void update($, tettoErrore, () => W.nonValidoGiri(GIRI_MAX)); else { imposta(tettoDaGiri(g)) } }} />
                       </Box>
@@ -1274,8 +1274,8 @@ export const register: Register = on => {
       <Box flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
         <Casella id={`${pref}-auto`} etichetta={T_GIRI.autoBreve} spuntato={gScelta === 0} onPress={() => { scegli(gScelta === 0 ? gAttivi : 0) }} />
         {Input ? (
-          <Box key={`${pref}-numbox`} width={Math.max(3, String(gAttivi).length + 2)} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor="#2f2f33">
-            <Input key={`${pref}-num`} label="" placeholder={String(gAttivi)} textAlign="center" width={Math.max(2, String(gAttivi).length)}
+          <Box key={`${pref}-numbox`} borderStyle="round" borderColor="#3f3f46" width={Math.max(4, String(gAttivi).length + 3)} flexShrink={0} alignItems="center" justifyContent="center">
+            <Input key={`${pref}-num`} label="" defaultValue={String(gAttivi)} placeholder={String(gAttivi)} textAlign="center" width={Math.max(2, String(gAttivi).length + 1)}
               onSubmit={(v: string) => { const n = leggiGiri(v); if (n !== null) scegli(n) }} />
           </Box>
         ) : (
