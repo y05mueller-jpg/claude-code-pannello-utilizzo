@@ -85,7 +85,10 @@ const LINK = {
   'prezzi-minimax': 'https://platform.minimax.io/docs/guides/pricing',
   'prezzi-xai': 'https://docs.x.ai/docs/models',
   'saldo-anthropic': 'https://platform.claude.com/settings/billing',
+  'tetto-anthropic': 'https://platform.claude.com/settings/limits',
   'ricarica-anthropic': 'https://console.anthropic.com/settings/billing',
+  'saldo-openai': 'https://platform.openai.com/settings/organization/billing/overview',
+  'tetto-openai': 'https://platform.openai.com/settings/organization/limits',
   'ricarica-openai': 'https://platform.openai.com/settings/organization/billing',
 };
 
